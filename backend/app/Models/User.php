@@ -42,4 +42,37 @@ class User extends Authenticatable
     {
         return $this->hasMany(ChangeRequest::class, 'requested_by');
     }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === Role::SuperAdmin;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === Role::Admin;
+    }
+
+    public function isUser(): bool
+    {
+        return $this->role === Role::User;
+    }
+
+    // Akun tanpa divisi (termasuk Super Admin) tidak cocok dengan divisi mana pun
+    public function inDivision(?int $divisionId): bool
+    {
+        return $this->division_id !== null
+            && $divisionId !== null
+            && (int) $this->division_id === (int) $divisionId;
+    }
+
+    // Super Admin terakhir tidak boleh dihapus atau diturunkan perannya
+    public function isLastSuperAdmin(): bool
+    {
+        return $this->isSuperAdmin()
+            && ! static::query()
+                ->where('role', Role::SuperAdmin->value)
+                ->where('id', '!=', $this->id)
+                ->exists();
+    }
 }

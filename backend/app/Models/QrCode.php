@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class QrCode extends Model
 {
-    protected $fillable = ['token', 'batch_code'];
+    // status dan claimed_* diisi lewat service saat klaim
+    protected $fillable = ['token', 'batch_code', 'division_id'];
 
     protected function casts(): array
     {
@@ -17,6 +18,11 @@ class QrCode extends Model
             'status' => QrStatus::class,
             'claimed_at' => 'datetime',
         ];
+    }
+
+    public function division(): BelongsTo
+    {
+        return $this->belongsTo(Division::class);
     }
 
     public function item(): HasOne

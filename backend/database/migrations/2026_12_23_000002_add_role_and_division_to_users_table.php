@@ -12,7 +12,7 @@ return new class extends Migration
             $table->enum('role', ['SUPER_ADMIN', 'ADMIN', 'USER'])->default('USER')->after('password');
             // null hanya untuk Super Admin
             $table->foreignId('division_id')->nullable()->after('role')
-                ->constrained()->restrictOnDelete();
+                ->constrained('divisions')->restrictOnDelete();
         });
     }
 

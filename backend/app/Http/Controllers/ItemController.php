@@ -109,7 +109,8 @@ class ItemController extends Controller
             'status' => ['required', Rule::enum(ItemStatus::class)],
         ]);
 
-        $item->update(['status' => $data['status']]);
+        $item->status = $data['status'];
+        $item->save();
 
         return $item->fresh()->load(['category', 'division', 'qrCode']);
     }

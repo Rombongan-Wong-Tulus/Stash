@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             // unique: satu QR hanya untuk satu barang. null jika belum diklaim
             $table->foreignId('qr_code_id')->nullable()->unique()->constrained('qr_codes')->restrictOnDelete();
-            $table->foreignId('division_id')->constrained('divisions')->restrictOnDelete();
+            $table->string('division_id', 20);
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->string('code', 30)->unique();
             $table->string('name');
@@ -25,6 +25,8 @@ return new class extends Migration
             $table->boolean('is_public')->default(false);
             $table->timestamps();
             $table->softDeletes();
+
+            $table->foreign('division_id')->references('code')->on('divisions')->restrictOnDelete();
         });
     }
 

@@ -1,198 +1,222 @@
-# Stash - Alur Backend
+# Stash - Backend
 
-## Gambaran sistem
+Backend REST API untuk sistem inventaris barang per divisi berbasis QR Code. Dibangun dengan Laravel 12, Sanctum (token Bearer), dan MySQL/MariaDB.
 
-Stash adalah sistem inventaris barang per divisi berbasis QR Code. Admin atau Super Admin membuat batch stiker QR kosong untuk sebuah divisi. Stiker ditempel pada barang, lalu user memindainya dan mengisi data barang saat pertama kali. Divisi tidak diisi user, karena sudah melekat pada QR.
+Dokumen alur lengkap, termasuk hak akses dan skema, ada di `docs/Alur_Backend.md`. Baca dokumen itu sebelum mengerjakan endpoint.
 
-Setelah barang terdaftar, perubahan yang diajukan user (ubah data, lapor status, atau hapus) harus disetujui Admin divisi atau Super Admin. Admin dan Super Admin mengubah datanya langsung.
+## Status pengerjaan
 
-```mermaid
-stateDiagram-v2
-    [*] --> UNCLAIMED: generate batch (Admin / Super Admin)
-    UNCLAIMED --> ACTIVE: klaim oleh user
-    ACTIVE --> REVOKED: barang dihapus (disetujui)
-    UNCLAIMED --> REVOKED: stiker rusak atau hilang
-    ACTIVE --> REVOKED: stiker diganti
+| Bagian | Status |
+| --- | --- |
+| Migration (divisions dengan `code` sebagai primary key, users, categories, qr_codes, items, change_requests, audit_logs) | Selesai |
+| Enum (Role, QrStatus, ItemStatus, ChangeAction, ChangeStatus) | Selesai |
+| Model dan relasi | Selesai |
+| Seeder (akun uji, divisi, kategori, QR, barang, pengajuan) | Selesai |
+| Login, logout, `/me`, rate limit login | Selesai |
+| Format error JSON (401, 403, 404, 422) | Selesai |
+| CORS (`config/cors.php`) | Selesai |
+| Policy (ItemPolicy, ChangeRequestPolicy, UserPolicy) | Selesai |
+| Tes dasar (AuthTest, PolicyTest, 12 test) | Selesai |
+| CRUD divisi, kategori, pendaftaran akun, pindah divisi | Belum (API Engineer) |
+| Batch QR, scan `/q/{token}`, klaim | Belum (API Engineer) |
+| CRUD barang, status, visibilitas, pengajuan, persetujuan, audit | Belum (API Engineer) |
+
+## Menjalankan proyek
+
+Syarat: PHP 8.3, Composer, MySQL atau MariaDB (misalnya lewat Laragon).
+
+```powershell
+cd backend
+composer install
+copy .env.example .env
+php artisan key:generate
 ```
 
-QR yang sudah REVOKED tidak bisa diklaim ulang. Semua perubahan masuk audit log.
+Isi `.env` untuk database lokal:
 
-## Dua UI untuk user
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=stash
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-**1. UI Scan**
-- Untuk klaim barang baru dan melihat detail barang yang di-scan.
-- Pada barang milik divisi sendiri, tersedia tombol "Ajukan perubahan" yang membuka form yang sama dengan UI Lapor.
+Buat database `stash` lewat HeidiSQL atau terminal, lalu:
 
-**2. UI Lapor Barang**
-- Untuk semua laporan terhadap barang yang sudah terdaftar.
-- User memilih barang lewat pencarian atau daftar barang divisinya, lalu memilih jenis laporan:
-  - **Rusak**: mengajukan perubahan status ke `RUSAK`, disertai alasan.
-  - **Hilang**: mengajukan perubahan status ke `HILANG`, disertai alasan.
-  - **Salah data**: mengajukan `UPDATE` pada field yang salah saja.
-  - **Hapus**: mengajukan `DELETE`, disertai alasan.
-- Daftar barang divisi juga punya tombol "Ubah", yang membuka form berisi data lama. User mengedit lalu mengirim, dan hasilnya masuk sebagai pengajuan `UPDATE`.
+```powershell
+php artisan migrate:fresh --seed
+php artisan serve
+```
 
-User tidak perlu scan ulang untuk mengubah atau melapor barang yang sudah diklaim.
+API berjalan di `http://127.0.0.1:8000`, dengan prefix `/api`.
 
-## Alur scan QR
+**Peringatan:** `migrate:fresh` menghapus semua tabel. Jangan jalankan di database yang berisi data penting.
 
-URL pada stiker: `/q/{token}`
+## Konfigurasi CORS dan URL
 
-| Kondisi QR | Publik (tanpa login) | User login |
+Origin frontend diatur lewat `CORS_ALLOWED_ORIGINS` di `.env` (dipisah koma). Default di `config/cors.php`:
+
+- `https://stash.biz.id` (produksi)
+- `http://localhost:5173` (development lokal)
+
+`.env` lokal tidak perlu diubah untuk CORS. Di server deploy, nilai produksi diisi lewat environment variable, bukan lewat file `.env` di repo.
+
+Login memakai token Bearer. Frontend mengirim header `Authorization: Bearer <token>`. Karena `supports_credentials` bernilai `true`, frontend juga harus mengirim `credentials: 'include'` (fetch) atau `withCredentials: true` (axios).
+
+## Akun uji
+
+Semua password: `password`.
+
+| Email | Peran | Divisi |
 | --- | --- | --- |
-| UNCLAIMED | Pesan "stiker ini belum terdaftar" | Form klaim: nama, jumlah, kategori, lokasi, deskripsi |
-| ACTIVE, barang publik | Detail barang (field publik saja) | Detail barang sesuai hak akses |
-| ACTIVE, barang privat | 403, diminta login | Detail sesuai hak akses |
-| REVOKED | Pesan "stiker ini tidak aktif" | Pesan yang sama |
-| Token tidak dikenal | 404 | 404 |
+| superadmin@stash.test | SUPER_ADMIN | - |
+| admin.ti@stash.test | ADMIN | TI-001 (Teknologi Informasi) |
+| user.ti@stash.test | USER | TI-001 (Teknologi Informasi) |
+| admin.keu@stash.test | ADMIN | KEU-001 (Keuangan) |
+| user.keu@stash.test | USER | KEU-001 (Keuangan) |
 
-Pengguna login dari divisi lain yang memindai barang privat mendapat respons yang sama seperti publik: pesan tidak memiliki hak akses.
+Seeder juga membuat:
+- 2 divisi: `TI-001` dan `KEU-001`
+- 2 kategori: Elektronik, Furnitur
+- 1 barang per divisi dengan QR berstatus ACTIVE (kode barang `TI-001-0001` dan `KEU-001-0001`)
+- 2 QR UNCLAIMED per divisi, untuk diuji klaim
+- 1 pengajuan `STATUS_CHANGE` berstatus PENDING per divisi
 
-## Form klaim
+## Kode divisi dan kode barang
 
-Form klaim berisi: nama, jumlah, kategori, lokasi, dan deskripsi. Field `divisi` tidak ada, karena diambil dari QR. Status awal barang otomatis `TERSEDIA`, dan user tidak bisa mengubahnya langsung.
+Divisi memakai **kode** sebagai primary key, bukan angka. Contoh: `TI-001`, `KEU-001`.
 
-Saat klaim, server mengisi `division_id` dari QR, `created_by` dari user yang login, dan `qr_code_id` dari QR. Kolom `code` dibuat otomatis dengan format kode divisi dan nomor urut.
+- `divisions.code` adalah primary key. Semua kolom `division_id` di tabel lain berisi kode ini, misalnya `TI-001`.
+- Kode divisi dibuat oleh Super Admin dengan format `XX-000` (2 sampai 5 huruf, tanda hubung, 3 angka).
+- Kode divisi **tidak boleh diubah** setelah ada data yang memakainya, karena dipakai sebagai kunci relasi.
+- Kode barang dibuat otomatis dengan format `{kode divisi}-{nomor urut 4 digit}`, contoh `TI-001-0001`.
+- Nomor urut dihitung per divisi, termasuk barang yang sudah dihapus (soft delete), sehingga kode tidak dipakai ulang.
 
-## Batch dan cetak QR
+Di API, divisi selalu ditampilkan dengan kodenya. Tidak ada lagi `division.id`.
 
-1. Admin membuat batch untuk divisinya. Super Admin wajib memilih divisi tujuan dari dropdown.
-2. Sistem membuat jumlah QR sesuai input (maksimal 1.000 per batch), dengan status `UNCLAIMED` dan `batch_code` yang sama.
-3. Batch tersimpan di database. Admin dan Super Admin bisa mencetak batch kapan saja, termasuk cetak ulang untuk stiker yang rusak.
-4. Token tidak berubah saat dicetak ulang, sehingga stiker pengganti mengarah ke barang yang sama.
-5. Label dicetak dalam format grid A4 (4 × 6 per halaman) dengan kode divisi sebagai teks.
+## Struktur folder penting
 
-## Peran dan hak akses
+```
+backend/
+├── app/
+│   ├── Enums/              Role, QrStatus, ItemStatus, ChangeAction, ChangeStatus
+│   ├── Models/             Division, User, QrCode, Category, Item, ChangeRequest, AuditLog
+│   ├── Http/
+│   │   ├── Controllers/    AuthController (dan controller API Engineer)
+│   │   ├── Requests/       LoginRequest (dan Form Request API Engineer)
+│   │   └── Resources/      UserResource (dan Resource API Engineer)
+│   └── Policies/           ItemPolicy, ChangeRequestPolicy, UserPolicy
+├── bootstrap/app.php       Format error JSON untuk route /api
+├── config/cors.php         Aturan CORS
+├── database/
+│   ├── migrations/         urutan dijelaskan di bawah
+│   └── seeders/DatabaseSeeder.php
+├── routes/api.php          Route auth dan pemuatan modul API
+├── tests/Feature/          AuthTest, PolicyTest
+└── .env.example
+```
 
-| Aksi | Super Admin | Admin | User | Publik |
-| --- | --- | --- | --- | --- |
-| Lihat daftar dan detail barang | Semua divisi | Divisinya | Divisinya | Tidak |
-| Scan QR dan lihat barang publik | Ya | Ya | Ya | Ya |
-| Klaim QR dan tambah barang | Semua divisi | Divisinya | Divisinya | Tidak |
-| Ubah dan hapus barang langsung | Semua divisi | Divisinya | Tidak | Tidak |
-| Ajukan ubah, lapor status, atau hapus | Tidak perlu | Tidak perlu | Ya, untuk barang divisinya | Tidak |
-| Setujui atau tolak pengajuan | Semua divisi | Divisinya | Tidak | Tidak |
-| Ubah status barang langsung (TERSEDIA, DIPINJAM, RUSAK, HILANG) | Semua divisi | Divisinya | Tidak | Tidak |
-| Atur publik atau privat | Semua divisi | Divisinya | Tidak | Tidak |
-| Buat dan cetak batch QR | Ya, pilih divisi | Divisinya | Tidak | Tidak |
-| Riwayat aktivitas | Semua divisi | Divisinya | Tidak | Tidak |
-| Kelola akun dan peran | Ya | Hanya User di divisinya | Tidak | Tidak |
-| Kelola divisi | Ya | Tidak | Tidak | Tidak |
-| Kelola kategori | Ya | Tidak | Tidak | Tidak |
+Migration berjalan berurutan. Jangan mengganti nama atau nomor file yang sudah ada:
 
-**Kasus tepi**
+1. `0001_01_01_*`: users, cache, jobs (bawaan Laravel)
+2. `2026_12_22_091001`: personal access token (Sanctum)
+3. `2026_12_23_000001`: divisions (primary key `code`)
+4. `2026_12_23_000002`: menambah `role` dan `division_id` ke users
+5. `2026_12_23_000003`: categories
+6. `2026_12_23_000004`: qr_codes
+7. `2026_12_23_000005`: items
+8. `2026_12_23_000006`: change_requests
+9. `2026_12_23_000007`: audit_logs
 
-- Admin atau User tanpa `division_id` ditolak di semua data divisi.
-- User tidak bisa memilih atau mengubah divisinya sendiri.
-- Admin hanya bisa memindahkan User dari divisinya.
-- Pengguna login yang memindai barang divisi lain hanya melihat respons publik.
-- Super Admin terakhir tidak boleh dihapus atau diturunkan perannya.
+## Aturan yang wajib diikuti
 
-## Alur persetujuan
+**Hak akses**
+- `role` dan `division_id` tidak pernah diambil dari input user. Server yang mengisi.
+- Semua query barang dibatasi divisi user yang login, kecuali SUPER_ADMIN.
+- Gunakan Policy, bukan pengecekan `if` di controller. Contoh: `$this->authorize('update', $item)`.
+- Perbandingan divisi memakai `$user->inDivision($kodeDivisi)`, yang membandingkan string kode.
 
-Berlaku untuk pengajuan dari User: `UPDATE`, `STATUS_CHANGE`, dan `DELETE`.
+**Alur request**
 
-1. User membuat pengajuan dari UI Lapor atau tombol "Ubah". Data disimpan di `change_requests` dengan status `PENDING`. **Data barang belum berubah.**
-2. Selama `PENDING`, daftar barang menampilkan badge, misalnya "Menunggu verifikasi: HILANG", agar orang lain tahu ada laporan yang belum diproses.
-3. Admin divisi tersebut melihat pengajuan di tabel khusus divisinya. Super Admin melihat pengajuan dari semua divisi.
-4. Pemeriksa menyetujui atau menolak. Jika menolak, catatan wajib diisi.
-5. Jika disetujui:
-   - `UPDATE`: field yang diajukan diterapkan ke barang.
-   - `STATUS_CHANGE`: status barang berubah ke nilai yang diajukan.
-   - `DELETE`: barang di-soft delete dan QR menjadi `REVOKED`.
-   Perubahan dicatat di audit log.
-6. Jika ditolak, status pengajuan menjadi `REJECTED`, dan user melihat alasannya.
-7. User bisa membatalkan pengajuannya sendiri selama statusnya masih `PENDING`.
+`route` → `auth:sanctum` → Form Request (422) → Policy (403) → Controller → Service (jika perlu) → Model → API Resource
 
-Admin dan Super Admin tidak membutuhkan persetujuan untuk perubahan mereka sendiri.
+**Status kode**
 
-## Pindah divisi
+| Kode | Kapan |
+| --- | --- |
+| 200 / 201 | Berhasil (201 untuk data baru) |
+| 401 | Belum login atau token tidak valid |
+| 403 | Login, tapi tidak punya hak |
+| 404 | Data tidak ada |
+| 409 | QR sudah diklaim atau tidak berstatus UNCLAIMED |
+| 422 | Validasi gagal |
 
-- **Akun User:** Admin divisi asal atau Super Admin memindahkan User ke divisi lain. Audit log mencatat `DIVISION_CHANGE`.
-- **Barang:** hanya Super Admin yang bisa memindahkan barang ke divisi lain, beserta QR-nya.
+Semua error di `/api` memakai format JSON yang sama: `{ "message": "...", "errors": ... }`.
 
-## Pendaftaran akun
+**Barang hanya lahir lewat klaim QR**
+- Tidak ada `POST /api/items` untuk membuat barang baru. Barang dibuat saat QR diklaim lewat `POST /api/q/{token}/claim`.
+- Saat klaim, server mengambil `division_id` dari QR, bukan dari input user.
+- Kunci baris QR dengan `lockForUpdate()` di dalam transaksi. Jika status bukan UNCLAIMED, balas 409.
+- Unique index `items.qr_code_id` adalah pengaman kedua.
 
-Tidak ada registrasi terbuka.
+**Audit log**
+- Setiap perubahan penting (klaim, ubah, hapus, ubah status, persetujuan, pindah divisi, unclaim, revoke) wajib dicatat di `audit_logs`.
+- Tabel ini hanya ditambah, tidak pernah diubah atau dihapus.
 
-1. Super Admin membuat divisi, lalu mendaftarkan akun Admin untuk tiap divisi.
-2. Admin mendaftarkan akun User. Server mengisi `role = USER` dan `division_id` dari divisi Admin, bukan dari input.
-3. User login dan tidak bisa mengubah divisi atau perannya.
+**Pengajuan perubahan**
+- User tidak bisa mengubah barang secara langsung. Perubahan masuk ke `change_requests` dengan status PENDING.
+- Data barang baru berubah saat pengajuan disetujui.
+- Admin dan Super Admin mengubah langsung, tanpa pengajuan.
 
-Login memakai `POST /login`, dan `POST /logout` menghapus token.
+**Hapus barang**
+- Barang dihapus dengan soft delete (`deleted_at`).
+- QR barang yang dihapus menjadi REVOKED, supaya stiker lama tidak bisa dipakai ulang.
+- Perubahan manual di database tidak tercatat di audit log. Untuk tes, gunakan endpoint, atau reset dengan `migrate:fresh --seed`.
 
-## Skema database
+## Pembagian tugas
 
-| Tabel | Kolom utama | Aturan |
-| --- | --- | --- |
-| `divisions` | name, code | code unik |
-| `users` | name, email, password, role, division_id | role: SUPER_ADMIN, ADMIN, USER; division_id null untuk Super Admin |
-| `qr_codes` | token, batch_code, division_id, status, claimed_by, claimed_at | token unik; status: UNCLAIMED, ACTIVE, REVOKED |
-| `items` | qr_code_id, division_id, created_by, code, name, category, quantity, status, location, description, is_public, image_url, timestamps, deleted_at | qr_code_id unik; code unik; status: TERSEDIA, DIPINJAM, RUSAK, HILANG |
-| `change_requests` | division_id, item_id, requested_by, action, payload_json, status, reviewed_by, reviewed_at, review_note, created_at | action: UPDATE, STATUS_CHANGE, DELETE; status: PENDING, APPROVED, REJECTED, CANCELLED |
-| `audit_logs` | actor_user_id, action, target_type, target_id, before_json, after_json, created_at | hanya ditambah, tidak diubah |
+Mengikuti urutan di `docs/Alur_Backend.md`.
 
-Relasi: divisi punya banyak user, QR, dan barang. Satu QR punya paling banyak satu barang. Satu barang bisa punya banyak pengajuan.
+**Backend Lead**
+- Selesai: login, logout, `/me`, Policy, format error, CORS, tes dasar.
+- Berikutnya: review modul API Engineer, khususnya pengecekan hak akses, dan `routes/api.php`.
 
-Kolom `kondisi` tidak ada. Kondisi dicatat lewat `status`.
+**API Engineer**
+- Langkah 5: CRUD divisi dan kategori, pendaftaran akun, pindah divisi, batch QR.
+- Langkah 6: scan `/q/{token}` dan klaim dengan transaksi.
+- Langkah 7: CRUD barang, status, visibilitas, pengajuan dan persetujuan, audit log.
 
-`payload_json` untuk `STATUS_CHANGE` berisi `status` yang diajukan dan `reason`. Untuk `UPDATE` berisi field yang berubah beserta nilai barunya. Untuk `DELETE` berisi `reason`.
+Setiap modul baru dibuat sebagai file route sendiri di `routes/api/`, lalu dimuat dari `routes/api.php`. Route scan publik (`/q/{token}`) didaftarkan di luar grup `auth:sanctum`.
 
-## Endpoint
+Kalau ada aturan yang belum jelas, tanyakan ke Backend Lead dulu, jangan menebak.
 
-Semua di bawah prefix `/api`.
+## Alur git
 
-| Endpoint | Akses | Catatan |
-| --- | --- | --- |
-| `POST /login`, `POST /logout`, `GET /me` | Publik / login | Rate limit pada login |
-| `GET /q/{token}` | Publik, token opsional | Respons menyesuaikan status QR, status barang, dan peran |
-| `POST /q/{token}/claim` | Login | 409 jika QR sudah tidak UNCLAIMED |
-| `GET /items` | Login | Search, filter, paginasi; dibatasi divisi |
-| `GET, PATCH, DELETE /items/{id}` | Policy | PATCH dan DELETE langsung oleh Admin dan Super Admin; User lewat pengajuan |
-| `PATCH /items/{id}/status` | Admin, Super Admin | Nilai: TERSEDIA, DIPINJAM, RUSAK, HILANG |
-| `PATCH /items/{id}/visibility` | Admin, Super Admin | Mengatur is_public |
-| `POST /items/{id}/change-requests` | User | Body: action (UPDATE, STATUS_CHANGE, DELETE), payload, reason |
-| `GET /change-requests` | Admin, Super Admin | Admin: divisinya; Super Admin: semua |
-| `POST /change-requests/{id}/approve`, `/reject` | Admin, Super Admin | Reject wajib review_note |
-| `POST /change-requests/{id}/cancel` | User pemilik | Hanya saat PENDING |
-| `POST /qr-batches` | Admin, Super Admin | quantity 1–1000; Super Admin wajib kirim division_id |
-| `GET /qr-batches`, `GET /qr-batches/{batch_code}` | Admin, Super Admin | Daftar dan detail batch untuk cetak |
-| `POST /qr-codes/{id}/revoke` | Admin, Super Admin | Stiker rusak atau hilang |
-| `POST /items/{id}/move-division` | Super Admin | Pindah barang beserta QR-nya |
-| `GET, POST, PATCH /users` | Super Admin, Admin | Admin: hanya User di divisinya |
-| `POST /users/{id}/division` | Super Admin, Admin | Pindah divisi User |
-| CRUD `/divisions` | Super Admin | code unik |
-| CRUD `/categories` | Super Admin | Daftar kategori bersama |
-| `GET /audit-logs` | Admin (divisinya), Super Admin (semua) | Filter aksi, user, tanggal |
+- Kerjakan di branch fitur dari `feature/be-database`, misalnya `feature/be-api-items`.
+- Buat PR ke `develop`, bukan ke `main`.
+- Jangan push langsung ke `main` atau `develop`.
+- Commit kecil dan jelas. Format pesan: `feat:`, `fix:`, `docs:`, `refactor:`.
+- Jangan commit `.env`, `vendor/`, atau perubahan `composer.json` dan `composer.lock` yang tidak disengaja.
 
-## Tampilan publik
+## Cek sebelum PR
 
-Halaman publik memakai Resource khusus dengan daftar putih: name, code, nama divisi, status, foto, dan description. Lokasi, pemilik, dan data internal tidak ikut, kecuali diatur oleh Admin atau Super Admin.
+```powershell
+php artisan migrate:fresh --seed
+php artisan test
+php artisan route:list --path=api
+```
 
-## Tech stack
+Tes yang harus lolos sebelum PR:
+- Login dengan setiap akun uji berhasil.
+- Akses tanpa token menghasilkan 401 dengan format JSON.
+- User divisi TI tidak bisa melihat barang divisi KEU (403).
+- Klaim QR yang sudah ACTIVE menghasilkan 409.
+- Pengajuan dari USER tidak mengubah data barang sebelum disetujui.
 
-- **Backend:** Laravel, Sanctum, Policy, Form Request, MySQL.
-- **Frontend:** Blade sebagai kerangka halaman, JavaScript Fetch API, CSS responsif.
-- **QR:** dibuat di browser dengan library JavaScript agar 1.000 kode tidak membebani server. Scan memakai html5-qrcode atau kamera HP.
-- **Deploy:** aplikasi Laravel dalam container Docker bersama database dan frontend, dengan HTTPS.
+Tes database memakai `stash_test` (lihat `phpunit.xml`), jadi data development tidak ikut terhapus.
 
-## Belum diputuskan
+## Dokumen terkait
 
-- **Foto pada laporan:** apakah pengajuan perlu lampiran foto (`image_url` pada `change_requests`). Ditunda untuk dibahas tim.
-- **Lokasi:** apakah lokasi tetap kolom teks di barang, atau dibuat tabel tersendiri dengan QR sendiri.
-- **Default privasi:** usulan barang baru default privat (`is_public = false`), belum dikonfirmasi.
-- **Riwayat peminjaman:** apakah cukup kolom peminjam dan tanggal, atau perlu tabel riwayat tersendiri.
-- **Badge pending:** bentuk dan teks badge perlu disepakati tim.
-
-## Urutan pengerjaan
-
-| Urutan | Pekerjaan | Peran di README |
-| --- | --- | --- |
-| 1 | Proyek Laravel di `backend/`, `php artisan install:api`, `.env.example` | Backend Lead |
-| 2 | Migration, enum (Role, QrStatus, ItemStatus, ChangeAction, ChangeStatus), model, relasi | Backend Lead |
-| 3 | Seeder: divisi, akun tiap peran, contoh QR, barang, dan pengajuan | Backend Lead |
-| 4 | Login, Policy, pembatasan divisi | Backend Lead |
-| 5 | CRUD divisi dan kategori, pendaftaran akun, pindah divisi, batch QR | API Engineer |
-| 6 | Scan dan klaim QR dengan transaksi | API Engineer |
-| 7 | CRUD barang, status, visibilitas, pengajuan (UPDATE, STATUS_CHANGE, DELETE) dan persetujuan, audit log | API Engineer |
-| 8 | Uji hak akses dan klaim ganda (401, 403, 404, 409, 422) | Berdua |
+- `docs/Alur_Backend.md`: alur, hak akses, skema, dan endpoint lengkap.

@@ -12,11 +12,13 @@ return new class extends Migration
             $table->id();
             $table->string('token', 32)->unique();
             $table->string('batch_code', 30)->index();
-            $table->foreignId('division_id')->constrained('divisions')->restrictOnDelete();
+            $table->string('division_id', 20);
             $table->enum('status', ['UNCLAIMED', 'ACTIVE', 'REVOKED'])->default('UNCLAIMED')->index();
             $table->foreignId('claimed_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('claimed_at')->nullable();
             $table->timestamps();
+
+            $table->foreign('division_id')->references('code')->on('divisions')->restrictOnDelete();
         });
     }
 

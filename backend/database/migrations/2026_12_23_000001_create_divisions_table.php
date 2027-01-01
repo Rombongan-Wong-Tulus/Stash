@@ -9,9 +9,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('divisions', function (Blueprint $table) {
-            $table->id();
+            // Kode divisi sebagai primary key, contoh: TI-001
+            $table->string('code', 20)->primary();
             $table->string('name');
-            $table->string('code', 20)->unique();
             $table->timestamps();
         });
     }

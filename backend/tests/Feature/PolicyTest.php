@@ -20,7 +20,7 @@ class PolicyTest extends TestCase
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
 
-        $this->itemTi = Item::where('code', 'TI-0001')->firstOrFail();
+      $this->itemTi = Item::where('code', 'TI-001-0001')->firstOrFail();
     }
 
     public function test_user_divisi_lain_tidak_bisa_melihat_barang(): void

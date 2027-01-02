@@ -18,7 +18,13 @@ class ItemController extends Controller
         Gate::authorize('viewAny', Item::class);
 
         $user = $request->user();
-        $query = Item::query()->with(['category', 'division', 'qrCode']);
+        $query = Item::query()->with(['category', 'division', 'qrCode'])
+            ->when($request->filled('search'), fn ($q) => $q->where(function ($q) use ($request) {
+                $q->where('name', 'like', '%'.$request->string('search').'%')
+                    ->orWhere('code', 'like', '%'.$request->string('search').'%');
+            }))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
+            ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $request->integer('category_id')));
 
         if (! $user->isSuperAdmin()) {
             $query->where('division_id', $user->division_id);
@@ -33,7 +39,7 @@ class ItemController extends Controller
         $this->ensureCanCreate($user->isSuperAdmin() || $user->isAdmin());
 
         $data = $request->validate([
-            'division_id' => ['nullable', 'integer', 'exists:divisions,id'],
+            'division_code' => ['nullable', 'string', 'exists:divisions,code'],
             'name' => ['required', 'string', 'max:255'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'quantity' => ['required', 'integer', 'min:1'],
@@ -43,22 +49,22 @@ class ItemController extends Controller
             'is_public' => ['sometimes', 'boolean'],
         ]);
 
-        $divisionId = $user->isSuperAdmin()
-            ? $data['division_id']
+        $divisionCode = $user->isSuperAdmin()
+            ? ($data['division_code'] ?? null)
             : $user->division_id;
 
-        abort_if($divisionId === null, 422, 'division_id wajib diisi.');
-        abort_unless($user->isSuperAdmin() || (int) $divisionId === (int) $user->division_id, 403);
+        abort_if($divisionCode === null, 422, 'division_code wajib diisi.');
+        abort_unless($user->isSuperAdmin() || $divisionCode === $user->division_id, 403);
 
-        $item = DB::transaction(function () use ($data, $divisionId, $user) {
-            $division = Division::findOrFail($divisionId);
+        $item = DB::transaction(function () use ($data, $divisionCode, $user) {
+            $division = Division::findOrFail($divisionCode);
             $next = (int) Item::withTrashed()
-                ->where('division_id', $division->id)
+                ->where('division_id', $division->code)
                 ->lockForUpdate()
                 ->count() + 1;
 
             return Item::forceCreate(array_merge($data, [
-                'division_id' => $division->id,
+                'division_id' => $division->code,
                 'created_by' => $user->id,
                 'code' => $division->code.'-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT),
             ]));
@@ -112,6 +118,14 @@ class ItemController extends Controller
         $item->status = $data['status'];
         $item->save();
 
+        return $item->fresh()->load(['category', 'division', 'qrCode']);
+    }
+
+    public function moveDivision(Request $request, Item $item): Item
+    {
+        Gate::authorize('moveDivision', $item);
+        $data = $request->validate(['division_code' => ['required', 'string', 'exists:divisions,code']]);
+        $item->update(['division_id' => $data['division_code']]);
         return $item->fresh()->load(['category', 'division', 'qrCode']);
     }
 

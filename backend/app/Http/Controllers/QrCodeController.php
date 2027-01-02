@@ -18,7 +18,7 @@ class QrCodeController extends Controller
         $user = $request->user();
         $query = QrCode::query()->select('batch_code', 'division_id')
             ->selectRaw('COUNT(*) as quantity')
-            ->with('division:id,name,code')
+            ->with('division:code,name')
             ->groupBy('batch_code', 'division_id');
 
         if (! $user->isSuperAdmin()) {
@@ -32,7 +32,7 @@ class QrCodeController extends Controller
     public function batch(Request $request, string $batchCode): JsonResponse
     {
         $user = $request->user();
-        $query = QrCode::query()->with('division:id,name,code')->where('batch_code', $batchCode);
+        $query = QrCode::query()->with('division:code,name')->where('batch_code', $batchCode);
 
         if (! $user->isSuperAdmin()) {
             abort_unless($user->isAdmin() && $user->division_id, 403);
@@ -48,19 +48,19 @@ class QrCodeController extends Controller
         abort_unless($user->isSuperAdmin() || ($user->isAdmin() && $user->division_id), 403);
 
         $data = $request->validate([
-            'division_id' => ['nullable', 'integer', 'exists:divisions,id'],
+            'division_code' => ['nullable', 'string', 'exists:divisions,code'],
             'quantity' => ['required', 'integer', 'min:1', 'max:1000'],
         ]);
 
-        $divisionId = $user->isSuperAdmin() ? ($data['division_id'] ?? null) : $user->division_id;
-        abort_if($divisionId === null, 422, 'division_id wajib diisi untuk Super Admin.');
+        $divisionCode = $user->isSuperAdmin() ? ($data['division_code'] ?? null) : $user->division_id;
+        abort_if($divisionCode === null, 422, 'division_code wajib diisi untuk Super Admin.');
         $batchCode = 'BATCH-'.Str::upper(Str::random(12));
 
-        $qrs = DB::transaction(function () use ($divisionId, $data, $batchCode) {
+        $qrs = DB::transaction(function () use ($divisionCode, $data, $batchCode) {
             $rows = collect(range(1, $data['quantity']))->map(fn () => [
                 'token' => Str::random(32),
                 'batch_code' => $batchCode,
-                'division_id' => $divisionId,
+                'division_id' => $divisionCode,
                 'status' => QrStatus::Unclaimed->value,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -140,7 +140,10 @@ class QrCodeController extends Controller
             abort_unless($user->isSuperAdmin() || $user->inDivision($qr->division_id), 403, 'QR bukan milik divisi Anda.');
 
             $division = Division::findOrFail($qr->division_id);
-            $next = (int) Item::withTrashed()->where('division_id', $division->id)->lockForUpdate()->count() + 1;
+            $next = (int) Item::withTrashed()
+                ->where('division_id', $division->code)
+                ->lockForUpdate()
+                ->count() + 1;
 
             $item = Item::forceCreate(array_merge($data, [
                 'qr_code_id' => $qr->id,

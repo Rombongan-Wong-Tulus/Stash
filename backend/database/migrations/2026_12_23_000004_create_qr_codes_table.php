@@ -13,7 +13,7 @@ return new class extends Migration
             $table->string('token', 32)->unique();
             $table->string('batch_code', 30)->index();
             $table->string('division_id', 20);
-            $table->enum('status', ['UNCLAIMED', 'ACTIVE', 'REVOKED'])->default('UNCLAIMED')->index();
+            $table->enum('status', ['UNCLAIMED', 'ACTIVE', 'RUSAK', 'REVOKED'])->default('UNCLAIMED')->index();
             $table->foreignId('claimed_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('claimed_at')->nullable();
             $table->timestamps();

@@ -1,0 +1,8 @@
+{
+  "name": "stash",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "screenshot": "node scripts/capture-screenshots.mjs"
+  }
+}

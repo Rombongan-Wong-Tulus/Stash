@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="MyBox: inventaris barang pribadi dengan QR Code" width="100%">
+  <img src="docs/assets/banner.svg" alt="Stash: inventaris barang pribadi dengan QR Code" width="100%">
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
   -->
 </p>
 
-<h1 align="center">MyBox</h1>
+<h1 align="center">Stash</h1>
 
 <p align="center">
   Aplikasi web inventaris barang pribadi dengan QR Code dan mode baca-saja (read-only) publik.<br>
@@ -55,9 +55,9 @@
 
 **Masalah.** Barang pribadi tersebar di banyak tempat (lemari, laci, kardus). Saat dibutuhkan, sulit mengingat apa saja isi sebuah kotak dan di mana sebuah barang disimpan.
 
-**Solusi.** MyBox memungkinkan pemilik mencatat barang dan lokasi penyimpanannya, lalu mencetak **QR Code** untuk ditempel pada barang atau kontainer. Siapa pun yang memindai QR dapat melihat informasi barang dalam mode baca-saja, kecuali pemilik menandainya sebagai **privat**.
+**Solusi.** Stash memungkinkan pemilik mencatat barang dan lokasi penyimpanannya, lalu mencetak **QR Code** untuk ditempel pada barang atau kontainer. Siapa pun yang memindai QR dapat melihat informasi barang dalam mode baca-saja, kecuali pemilik menandainya sebagai **privat**.
 
-| Pengguna | Kebutuhan | Yang didapat dari MyBox |
+| Pengguna | Kebutuhan | Yang didapat dari Stash |
 |---|---|---|
 | Pemilik | Mencatat dan menemukan barang | CRUD barang/lokasi, pencarian, filter, paginasi, cetak label QR |
 | Pemindai (tanpa akun) | Melihat isi kotak atau info barang | Halaman publik baca-saja hasil scan QR |
@@ -101,7 +101,7 @@
 
 ## Arsitektur Sistem
 
-MyBox memakai arsitektur **client-server** dengan pemisahan tegas: frontend sebagai API client dan Laravel sebagai backend REST API yang stateless.
+Stash memakai arsitektur **client-server** dengan pemisahan tegas: frontend sebagai API client dan Laravel sebagai backend REST API yang stateless.
 
 ### Gambaran Umum
 
@@ -394,7 +394,7 @@ curl http://127.0.0.1:8000/api/public/items/b3f1c9de-5a52-4c1e-9a0e-2f6d7c8e1a11
 ```
 </details>
 
-<!-- TODO: tambahkan koleksi Postman, misalnya docs/MyBox.postman_collection.json, lalu tautkan di sini -->
+<!-- TODO: tambahkan koleksi Postman, misalnya docs/Stash.postman_collection.json, lalu tautkan di sini -->
 
 ## Keamanan dan Privasi
 
@@ -442,7 +442,7 @@ Atur database di `.env`:
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=mybox
+DB_DATABASE=stash
 DB_USERNAME=root
 DB_PASSWORD=
 ```
@@ -591,14 +591,16 @@ Format: `<tipe>: <deskripsi singkat>`
 
 ## Tim
 
-| | Nama | Peran | Tanggung jawab |
-|---|---|---|---|
-| <!-- foto --> | <!-- Nama 1 --> ([@github](https://github.com/)) | Backend Lead & Database | ERD, migration, model Eloquent, relasi, seeder, konfigurasi Sanctum |
-| <!-- foto --> | <!-- Nama 2 --> ([@github](https://github.com/)) | Backend API Engineer | Controller API, Form Request, otorisasi publik/privat, uji endpoint |
-| <!-- foto --> | <!-- Nama 3 --> ([@github](https://github.com/)) | Frontend Lead & UI/UX | UI responsif, modal form, state loading/empty/error |
-| <!-- foto --> | <!-- Nama 4 --> ([@github](https://github.com/)) | Frontend API & QR Integration | Fetch API, QR generator, scan kamera, cetak stiker |
+| Foto | Nama | Peran | Tanggung jawab |
+| :---: | :--- | :--- | :--- |
+| <img src="https://avatars.githubusercontent.com/u/182044117?v=4" width="60" style="border-radius: 50%;" alt="Figa Dafa"> | **Figa Dafa**<br>([@figadafa](https://github.com/figadafa)) | Backend Lead & Database | ERD, migration, model Eloquent, relasi, seeder, konfigurasi Sanctum |
+| <img src="https://avatars.githubusercontent.com/u/182043996?v=4" width="60" style="border-radius: 50%;" alt="Dicky Novanda"> | **Dicky Novanda**<br>([@dickynovanda](https://github.com/dickynovanda)) | Backend API Engineer | Controller API, Form Request, otorisasi publik/privat, uji endpoint |
+| <img src="https://avatars.githubusercontent.com/u/96976873?v=4" width="60" style="border-radius: 50%;" alt="Akbar Noviandi"> | **Akbar Noviandi**<br>([@akbarrt](https://github.com/akbarrt)) | Frontend Lead & UI/UX | UI responsif, modal form, state loading/empty/error |
+| <img src="https://avatars.githubusercontent.com/u/97493070?v=4" width="60" style="border-radius: 50%;" alt="Rico Agista"> | **Rico Agista**<br>([@ricoagista](https://github.com/ricoagista)) | Frontend API, QR Integration & DevOps | Fetch API, QR generator, scan kamera, cetak stiker, deployment & konfigurasi server |
 
-Mata kuliah **Pemrograman Web**, Semester Ganjil 2026/2027, Kelas C/D/E. <!-- TODO: tambahkan nama kampus dan dosen pengampu -->
+Mata kuliah **Pemrograman Web**, Semester Ganjil 2026/2027, **Kelas C**.  
+**Universitas Muhammadiyah Malang**  
+Dosen Pengampu: **Christian Sri Kusuma Aditya, S.Kom., M.Kom.**
 
 ## Pemecahan Masalah
 
@@ -617,4 +619,4 @@ Mata kuliah **Pemrograman Web**, Semester Ganjil 2026/2027, Kelas C/D/E. <!-- TO
 
 ---
 
-<p align="center">Dibuat oleh tim MyBox untuk keperluan UAS Pemrograman Web.</p>
+<p align="center">Dibuat oleh tim Stash untuk keperluan UAS Pemrograman Web.</p>

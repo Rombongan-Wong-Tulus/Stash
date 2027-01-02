@@ -1,53 +1,30 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Route, Routes } from 'react-router-dom'
 import './App.css'
 
-function App() {
-  return (
-    <main className="page">
-      <nav className="nav" aria-label="Navigasi utama">
-        <a className="brand" href="/" aria-label="Stash beranda">
-          <span className="brand-mark">M</span>
-          <span>Stash</span>
-        </a>
-        <div className="nav-links">
-          <a href="#fitur">Fitur</a>
-          <a href="#tentang">Tentang</a>
-          <a className="nav-cta" href="#mulai">Mulai gratis</a>
-        </div>
-      </nav>
-
-      <section className="hero" aria-labelledby="title">
-        <span className="badge">RUANG KERJA DIGITAL</span>
-        <h1 id="title">Semua yang penting,<br /><em>di satu tempat.</em></h1>
-        <p className="hero-copy">Stash membantu kamu menyimpan, mengatur, dan menemukan kembali hal-hal yang berarti—tanpa kerumitan.</p>
-        <div className="actions" id="mulai">
-          <a className="button primary" href="#fitur">Jelajahi Stash <span aria-hidden="true">→</span></a>
-          <a className="button ghost" href="#tentang">Pelajari lebih lanjut</a>
-        </div>
-      </section>
-
-      <section className="feature-section" id="fitur" aria-label="Fitur Stash">
-        <div className="feature-grid">
-          <article className="feature-card">
-            <span className="feature-icon">✦</span>
-            <h2>Sederhana dan fokus</h2>
-            <p>Antarmuka bersih yang memberi ruang untuk ide-ide kamu berkembang.</p>
-          </article>
-          <article className="feature-card">
-            <span className="feature-icon">⌁</span>
-            <h2>Terorganisir rapi</h2>
-            <p>Temukan apa yang kamu butuhkan dengan cepat, kapan pun kamu mau.</p>
-          </article>
-          <article className="feature-card">
-            <span className="feature-icon">◌</span>
-            <h2>Dibuat untukmu</h2>
-            <p>Ruang fleksibel untuk bekerja, berpikir, dan menyimpan inspirasi.</p>
-          </article>
-        </div>
-      </section>
-
-      <footer id="tentang">© 2026 Stash <span>•</span> Ruang untuk hal-hal yang berarti.</footer>
-    </main>
-  )
+function DevPage() {
+  const { t, i18n } = useTranslation()
+  const [state, setState] = useState('success')
+  return <main className="foundation-page">
+    <header className="foundation-header">
+      <img src="/logo-full-size.avif" alt={t('appName')} />
+      <button className="foundation-button" onClick={() => i18n.changeLanguage(i18n.language === 'en' ? 'id' : 'en')}>{t('language')}</button>
+    </header>
+    <section className="foundation-card" aria-live="polite">
+      <p className="foundation-label">Foundation preview</p>
+      <h1>{t('appName')}</h1>
+      <div className="foundation-actions">
+        {['loading', 'empty', 'error', 'success'].map((next) => <button key={next} className="foundation-button" onClick={() => setState(next)}>{t(next)}</button>)}
+      </div>
+      <p className={`foundation-state ${state}`}>{t(state)}</p>
+    </section>
+  </main>
 }
 
-export default App
+export default function App() {
+  return <Routes>
+    <Route path="/dev" element={<DevPage />} />
+    <Route path="*" element={<DevPage />} />
+  </Routes>
+}

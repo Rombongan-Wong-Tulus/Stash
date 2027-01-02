@@ -127,8 +127,8 @@ Files live in `frontend/public/`:
 
 | File | Use | Rendered box width |
 |---|---|---|
-| `logo-full-size.png` | Landing nav, sign in, laptop sidebar | 200px (visible logo about 120px) |
-| `logo-square.png` | Phone header, collapsed sidebar, favicon, loading | 64px (visible mark 32px) |
+| `logo-full-size.avif` | Landing nav, sign in, laptop sidebar | 200px (visible logo about 120px) |
+| `logo-square.avif` | Phone header, collapsed sidebar, favicon, loading | 64px (visible mark 32px) |
 
 - Reference from the root, for example `/logo-full-size.png`.
 - Both PNGs are transparent and have wide built-in padding. Size the box, not the visible logo, and keep the aspect ratio.

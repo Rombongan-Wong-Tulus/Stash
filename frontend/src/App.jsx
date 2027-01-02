@@ -1,53 +1,13 @@
+import { FiArrowRight } from 'react-icons/fi'
+import { useTranslation } from 'react-i18next'
+import { Link, Route, Routes } from 'react-router-dom'
+import ProtectedRoute from './components/auth/ProtectedRoute'
+import AppLayout from './layouts/AppLayout'
+import AppHomePage from './pages/AppHomePage'
+import LoginPage from './pages/LoginPage'
 import './App.css'
 
-function App() {
-  return (
-    <main className="page">
-      <nav className="nav" aria-label="Navigasi utama">
-        <a className="brand" href="/" aria-label="Stash beranda">
-          <span className="brand-mark">M</span>
-          <span>Stash</span>
-        </a>
-        <div className="nav-links">
-          <a href="#fitur">Fitur</a>
-          <a href="#tentang">Tentang</a>
-          <a className="nav-cta" href="#mulai">Mulai gratis</a>
-        </div>
-      </nav>
-
-      <section className="hero" aria-labelledby="title">
-        <span className="badge">RUANG KERJA DIGITAL</span>
-        <h1 id="title">Semua yang penting,<br /><em>di satu tempat.</em></h1>
-        <p className="hero-copy">Stash membantu kamu menyimpan, mengatur, dan menemukan kembali hal-hal yang berarti—tanpa kerumitan.</p>
-        <div className="actions" id="mulai">
-          <a className="button primary" href="#fitur">Jelajahi Stash <span aria-hidden="true">→</span></a>
-          <a className="button ghost" href="#tentang">Pelajari lebih lanjut</a>
-        </div>
-      </section>
-
-      <section className="feature-section" id="fitur" aria-label="Fitur Stash">
-        <div className="feature-grid">
-          <article className="feature-card">
-            <span className="feature-icon">✦</span>
-            <h2>Sederhana dan fokus</h2>
-            <p>Antarmuka bersih yang memberi ruang untuk ide-ide kamu berkembang.</p>
-          </article>
-          <article className="feature-card">
-            <span className="feature-icon">⌁</span>
-            <h2>Terorganisir rapi</h2>
-            <p>Temukan apa yang kamu butuhkan dengan cepat, kapan pun kamu mau.</p>
-          </article>
-          <article className="feature-card">
-            <span className="feature-icon">◌</span>
-            <h2>Dibuat untukmu</h2>
-            <p>Ruang fleksibel untuk bekerja, berpikir, dan menyimpan inspirasi.</p>
-          </article>
-        </div>
-      </section>
-
-      <footer id="tentang">© 2026 Stash <span>•</span> Ruang untuk hal-hal yang berarti.</footer>
-    </main>
-  )
-}
-
+function LanguageButton() { const { i18n, t } = useTranslation(); return <button className="landing-language" onClick={() => i18n.changeLanguage(i18n.language === 'en' ? 'id' : 'en')} type="button">{t('language')}</button> }
+function Landing() { const { t } = useTranslation(); return <main className="landing-page"><nav className="landing-nav" aria-label={t('navigation')}><Link className="landing-brand" to="/" aria-label={t('home')}><img src="/logo-full-size.avif" alt="Stash" /></Link><div className="landing-nav-actions"><LanguageButton /><Link className="landing-sign-in" to="/login">{t('signIn')}</Link></div></nav><section className="landing-hero"><div className="landing-copy"><p className="landing-eyebrow">{t('eyebrow')}</p><h1>{t('heroTitle')} <em>{t('heroAccent')}</em></h1><p className="landing-description">{t('heroDescription')}</p><Link className="landing-cta" to="/login">{t('signIn')} <FiArrowRight aria-hidden="true" /></Link></div><div className="qr-visual" aria-label={t('qrVisual')} role="img"><div className="qr-sticker"><span>STASH</span><strong>SCAN</strong></div><div className="laptop-screen" /></div></section><section className="how-section" aria-labelledby="how-title"><p className="landing-eyebrow">{t('howEyebrow')}</p><h2 id="how-title">{t('howTitle')}</h2><div className="how-grid">{['stick', 'scan', 'report'].map((key, index) => <article className="how-card" key={key}><span className="how-number">0{index + 1}</span><h3>{t(`${key}Title`)}</h3><p>{t(`${key}Description`)}</p></article>)}</div></section><footer className="landing-footer">{t('footer')}</footer></main> }
+function App() { return <Routes><Route path="/" element={<Landing />} /><Route path="/login" element={<LoginPage />} /><Route path="/app" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}><Route index element={<AppHomePage />} /></Route><Route path="*" element={<Landing />} /></Routes> }
 export default App

@@ -1,0 +1,9 @@
+import i18n from 'i18next'
+import { initReactI18next } from 'react-i18next'
+
+const resources = {
+  en: { translation: { appName: 'Stash', language: 'Bahasa Indonesia', navigation: 'Main navigation', home: 'Stash home', signIn: 'Sign in', email: 'Email', password: 'Password', welcomeBack: 'Welcome back', loading: 'Loading', eyebrow: 'Division inventory, made clear', heroTitle: 'Know what is', heroAccent: 'where.', heroDescription: 'A calm, reliable way to track shared items across every division with QR-powered visibility.', qrVisual: 'QR label visual', howEyebrow: 'How it works', howTitle: 'From label to clarity.', stickTitle: 'Stick', stickDescription: 'Place a Stash QR label on every item.', scanTitle: 'Scan', scanDescription: 'Scan to see the right information instantly.', reportTitle: 'Report', reportDescription: 'Keep your division inventory accurate and accountable.', footer: 'Stash - Inventory for every division' } },
+  id: { translation: { appName: 'Stash', language: 'English', navigation: 'Navigasi utama', home: 'Beranda Stash', signIn: 'Masuk', email: 'Email', password: 'Kata sandi', welcomeBack: 'Selamat datang kembali', loading: 'Memuat', eyebrow: 'Inventaris divisi yang jelas', heroTitle: 'Tahu apa yang', heroAccent: 'ada di mana.', heroDescription: 'Cara tenang dan andal untuk melacak barang bersama di setiap divisi dengan visibilitas berbasis QR.', qrVisual: 'Visual label QR', howEyebrow: 'Cara kerja', howTitle: 'Dari label menjadi jelas.', stickTitle: 'Tempel', stickDescription: 'Tempel label QR Stash pada setiap barang.', scanTitle: 'Pindai', scanDescription: 'Pindai untuk melihat informasi yang tepat secara instan.', reportTitle: 'Laporkan', reportDescription: 'Jaga inventaris divisi tetap akurat dan bertanggung jawab.', footer: 'Stash - Inventaris untuk setiap divisi' } },
+}
+
+export default i18n.use(initReactI18next).init({ resources, lng: 'en', fallbackLng: 'en', interpolation: { escapeValue: false } })

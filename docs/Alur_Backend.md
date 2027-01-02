@@ -50,7 +50,14 @@ php artisan migrate:fresh --seed
 php artisan serve
 ```
 
-API berjalan di `http://127.0.0.1:8000`, dengan prefix `/api`.
+API berjalan dengan prefix `/v1`.
+
+| Environment | Base URL |
+|---|---|
+| Produksi | `https://api.stash.biz.id/v1` |
+| Lokal | `http://127.0.0.1:8000/v1` |
+
+`VITE_API_URL` dan `APP_URL` tetap tanpa `/v1`; client menambahkan prefix tersebut.
 
 **Peringatan:** `migrate:fresh` menghapus semua tabel. Jangan jalankan di database yang berisi data penting.
 
@@ -108,7 +115,7 @@ backend/
 │   │   ├── Requests/       LoginRequest (dan Form Request API Engineer)
 │   │   └── Resources/      UserResource (dan Resource API Engineer)
 │   └── Policies/           ItemPolicy, ChangeRequestPolicy, UserPolicy
-├── bootstrap/app.php       Format error JSON untuk route /api
+├── bootstrap/app.php       Format error JSON untuk route /v1
 ├── config/cors.php         Aturan CORS
 ├── database/
 │   ├── migrations/         urutan dijelaskan di bawah
@@ -153,10 +160,10 @@ Migration berjalan berurutan. Jangan mengganti nama atau nomor file yang sudah a
 | 409 | QR sudah diklaim atau tidak berstatus UNCLAIMED |
 | 422 | Validasi gagal |
 
-Semua error di `/api` memakai format JSON yang sama: `{ "message": "...", "errors": ... }`.
+Semua error di `/v1` memakai format JSON yang sama: `{ "message": "...", "errors": ... }`.
 
 **Barang hanya lahir lewat klaim QR**
-- Tidak ada `POST /api/items` untuk membuat barang baru. Barang dibuat saat QR diklaim lewat `POST /api/q/{token}/claim`.
+- Route `POST /v1/items` masih tersedia di kode untuk kompatibilitas, tetapi alur utama membuat barang adalah melalui `POST /v1/q/{token}/claim`.
 - Saat klaim, server mengambil `division_id` dari QR, bukan dari input user.
 - Kunci baris QR dengan `lockForUpdate()` di dalam transaksi. Jika status bukan UNCLAIMED, balas 409.
 - Unique index `items.qr_code_id` adalah pengaman kedua.
@@ -188,7 +195,7 @@ Mengikuti urutan di `docs/Alur_Backend.md`.
 - Langkah 6: scan `/q/{token}` dan klaim dengan transaksi.
 - Langkah 7: CRUD barang, status, visibilitas, pengajuan dan persetujuan, audit log.
 
-Setiap modul baru dibuat sebagai file route sendiri di `routes/api/`, lalu dimuat dari `routes/api.php`. Route scan publik (`/q/{token}`) didaftarkan di luar grup `auth:sanctum`.
+Setiap modul baru dibuat sebagai file route sendiri di `routes/api/`, lalu dimuat dari `routes/api.php`. Route scan publik (`/v1/q/{token}`) didaftarkan di luar grup `auth:sanctum`.
 
 Kalau ada aturan yang belum jelas, tanyakan ke Backend Lead dulu, jangan menebak.
 

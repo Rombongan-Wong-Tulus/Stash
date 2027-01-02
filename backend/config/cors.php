@@ -7,7 +7,7 @@ return [
 
     // Wajib domain spesifik, tidak boleh '*' karena supports_credentials = true
     'allowed_origins' => array_filter(
-        explode(',', env('CORS_ALLOWED_ORIGINS', 'https://stash.biz.id,http://localhost:5173'))
+        explode(',', env('CORS_ALLOWED_ORIGINS', 'https://stash.biz.id,https://dev.stash.biz.id,http://localhost:5173'))
     ),
 
     'allowed_origins_patterns' => [],

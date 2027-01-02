@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
+        apiPrefix: 'v1',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -23,12 +24,12 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson()
+            fn (Request $request) => $request->is('v1/*') || $request->expectsJson()
         );
 
-        // Semua error di /api memakai bentuk yang sama: { "message": "...", "errors": ... }
+        // Semua error di /v1 memakai bentuk yang sama: { "message": "...", "errors": ... }
         $exceptions->render(function (Throwable $e, Request $request) {
-            if (! $request->is('api/*')) {
+            if (! $request->is('v1/*')) {
                 return null;
             }
 

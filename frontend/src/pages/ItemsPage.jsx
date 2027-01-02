@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { FiChevronLeft, FiChevronRight, FiSearch } from 'react-icons/fi'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../api/client'
 import { ErrorState, LoadingState } from '../components/ui/States'
 
-function ItemCard({ item }) { return <article className="item-card"><div><p className="item-code">{item.code}</p><h2>{item.name}</h2><p className="app-muted">{item.category?.name || item.category} · {item.location || 'No location'}</p></div><span className="status-badge">{item.status}</span></article> }
+function ItemCard({ item }) { return <Link className="item-card" to={`/app/items/${item.id}`}><div><p className="item-code">{item.code}</p><h2>{item.name}</h2><p className="app-muted">{item.category?.name || item.category} · {item.location || 'No location'}</p></div><span className="status-badge">{item.status}</span></Link> }
 export default function ItemsPage() {
   const [params, setParams] = useSearchParams(); const [items, setItems] = useState([]); const [meta, setMeta] = useState(null); const [loading, setLoading] = useState(true); const [error, setError] = useState('')
   const search = params.get('search') || ''; const status = params.get('status') || ''; const page = params.get('page') || '1'

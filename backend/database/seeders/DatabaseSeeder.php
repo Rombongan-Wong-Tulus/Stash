@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Enums\ChangeAction;
-use App\Enums\ChangeStatus;
 use App\Enums\ItemStatus;
 use App\Enums\QrStatus;
 use App\Enums\Role;
@@ -29,38 +28,43 @@ class DatabaseSeeder extends Seeder
                 ->mapWithKeys(fn ($nama) => [$nama => Category::create(['name' => $nama])->id]);
 
             $divisi = [
-                ['name' => 'Teknologi Informasi', 'code' => 'TI', 'barang' => 'Proyektor Epson', 'kategori' => 'Elektronik'],
-                ['name' => 'Keuangan', 'code' => 'KEU', 'barang' => 'Lemari Arsip', 'kategori' => 'Furnitur'],
+                [
+                    'name' => 'Teknologi Informasi', 'code' => 'TI-001', 'slug' => 'ti',
+                    'barang' => 'Proyektor Epson', 'kategori' => 'Elektronik',
+                ],
+                [
+                    'name' => 'Keuangan', 'code' => 'KEU-001', 'slug' => 'keu',
+                    'barang' => 'Lemari Arsip', 'kategori' => 'Furnitur',
+                ],
             ];
 
             foreach ($divisi as $data) {
                 $division = Division::create(['name' => $data['name'], 'code' => $data['code']]);
-                $slug = strtolower($data['code']);
-                $batch = "BATCH-DEMO-{$data['code']}";
+                $batch = 'BATCH-DEMO-'.strtoupper($data['slug']);
 
-                $this->akun("Admin {$data['code']}", "admin.{$slug}@stash.test", Role::Admin, $division->id);
-                $user = $this->akun("User {$data['code']}", "user.{$slug}@stash.test", Role::User, $division->id);
+                $this->akun("Admin {$data['code']}", "admin.{$data['slug']}@stash.test", Role::Admin, $division->code);
+                $user = $this->akun("User {$data['code']}", "user.{$data['slug']}@stash.test", Role::User, $division->code);
 
                 // 1 QR aktif dengan barang milik user
                 $qr = $this->buatQr($division, $batch, QrStatus::Active, $user);
 
                 $item = Item::forceCreate([
                     'qr_code_id' => $qr->id,
-                    'division_id' => $division->id,
+                    'division_id' => $division->code,
                     'created_by' => $user->id,
                     'code' => "{$data['code']}-0001",
                     'name' => $data['barang'],
                     'category_id' => $kategori[$data['kategori']],
                     'quantity' => 1,
                     'status' => ItemStatus::Tersedia,
-                    'location' => "Ruang {$data['code']}",
+                    'location' => "Ruang {$data['slug']}",
                     'description' => 'Data contoh dari seeder.',
                     'is_public' => true,
                 ]);
 
                 // Contoh pengajuan: user melapor barang rusak, belum diproses
                 ChangeRequest::create([
-                    'division_id' => $division->id,
+                    'division_id' => $division->code,
                     'item_id' => $item->id,
                     'requested_by' => $user->id,
                     'action' => ChangeAction::StatusChange,
@@ -87,7 +91,7 @@ class DatabaseSeeder extends Seeder
         $qr = QrCode::create([
             'token' => Str::random(32),
             'batch_code' => $batch,
-            'division_id' => $division->id,
+            'division_id' => $division->code,
         ]);
 
         $qr->forceFill([
@@ -99,14 +103,14 @@ class DatabaseSeeder extends Seeder
         return $qr;
     }
 
-    private function akun(string $name, string $email, Role $role, ?int $divisionId): User
+    private function akun(string $name, string $email, Role $role, ?string $divisionCode): User
     {
         return User::forceCreate([
             'name' => $name,
             'email' => $email,
             'password' => 'password', // otomatis di-hash oleh cast
             'role' => $role,
-            'division_id' => $divisionId,
+            'division_id' => $divisionCode,
         ]);
     }
 }

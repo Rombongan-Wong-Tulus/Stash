@@ -30,7 +30,7 @@ class User extends Authenticatable
 
     public function division(): BelongsTo
     {
-        return $this->belongsTo(Division::class);
+        return $this->belongsTo(Division::class, 'division_id', 'code');
     }
 
     public function items(): HasMany
@@ -58,12 +58,12 @@ class User extends Authenticatable
         return $this->role === Role::User;
     }
 
-    // Akun tanpa divisi (termasuk Super Admin) tidak cocok dengan divisi mana pun
-    public function inDivision(?int $divisionId): bool
+    // Membandingkan kode divisi, contoh: 'TI-001'
+    public function inDivision(?string $divisionCode): bool
     {
         return $this->division_id !== null
-            && $divisionId !== null
-            && (int) $this->division_id === (int) $divisionId;
+            && $divisionCode !== null
+            && $this->division_id === $divisionCode;
     }
 
     // Super Admin terakhir tidak boleh dihapus atau diturunkan perannya

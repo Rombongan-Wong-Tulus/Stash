@@ -10,10 +10,10 @@ return new class extends Migration
     {
         Schema::create('change_requests', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('division_id')->constrained('divisions')->restrictOnDelete();
+            $table->string('division_id', 20);
             $table->foreignId('item_id')->constrained('items')->restrictOnDelete();
             $table->foreignId('requested_by')->constrained('users')->restrictOnDelete();
-            $table->enum('action', ['UPDATE', 'STATUS_CHANGE', 'DELETE']);
+            $table->enum('action', ['UPDATE', 'STATUS_CHANGE', 'DELETE', 'REPLACE_QR']);
             $table->json('payload_json');
             $table->enum('status', ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'])->default('PENDING')->index();
             $table->foreignId('reviewed_by')->nullable()->constrained('users')->nullOnDelete();
@@ -21,6 +21,8 @@ return new class extends Migration
             $table->text('review_note')->nullable();
             $table->timestamp('created_at')->useCurrent();
             $table->index(['division_id', 'status']);
+
+            $table->foreign('division_id')->references('code')->on('divisions')->restrictOnDelete();
         });
     }
 

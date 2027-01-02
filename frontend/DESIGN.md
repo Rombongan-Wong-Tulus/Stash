@@ -112,6 +112,9 @@ Secondary action. 22.5px radius, transparent fill, 1px Snow border and text, 8px
 - **[App] Laptop:** left sidebar, active item on Slate with a Stash Green indicator.
 - **[App] Phone:** bottom bar, 4 items max, **Scan** most prominent.
 
+### Icons
+Icons are allowed, but use only icons provided by [React Icons](https://react-icons.github.io/react-icons/). Do not use icons from other libraries, emoji, or custom-drawn icons.
+
 ### Data Display **[App]**
 - **Laptop:** table with 1px Line rows, filters on top, pagination below.
 - **Phone:** card list showing name, code, and status.

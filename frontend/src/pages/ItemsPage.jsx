@@ -1,0 +1,14 @@
+import { useEffect, useState } from 'react'
+import { FiChevronLeft, FiChevronRight, FiSearch } from 'react-icons/fi'
+import { useSearchParams } from 'react-router-dom'
+import { apiFetch } from '../api/client'
+import { ErrorState, LoadingState } from '../components/ui/States'
+
+function ItemCard({ item }) { return <article className="item-card"><div><p className="item-code">{item.code}</p><h2>{item.name}</h2><p className="app-muted">{item.category?.name || item.category} · {item.location || 'No location'}</p></div><span className="status-badge">{item.status}</span></article> }
+export default function ItemsPage() {
+  const [params, setParams] = useSearchParams(); const [items, setItems] = useState([]); const [meta, setMeta] = useState(null); const [loading, setLoading] = useState(true); const [error, setError] = useState('')
+  const search = params.get('search') || ''; const status = params.get('status') || ''; const page = params.get('page') || '1'
+  useEffect(() => { let active = true; setLoading(true); apiFetch(`/items?per_page=15&page=${page}${search ? `&search=${encodeURIComponent(search)}` : ''}${status ? `&status=${encodeURIComponent(status)}` : ''}`).then((body) => { if (active) { setItems(body.data || []); setMeta(body) } }).catch((err) => active ? setError(err.message) : undefined).finally(() => active && setLoading(false)); return () => { active = false } }, [search, status])
+  function update(key, value) { const next = new URLSearchParams(params); value ? next.set(key, value) : next.delete(key); setParams(next) }
+  return <section className="app-content"><div className="items-heading"><div><p className="landing-eyebrow">Inventory</p><h1>Items</h1></div><label className="item-search"><FiSearch aria-hidden="true" /><input value={search} onChange={(event) => update('search', event.target.value)} placeholder="Search items" aria-label="Search items" /></label></div><div className="item-filters"><button className={!status ? 'filter-active' : ''} onClick={() => update('status', '')}>All</button>{['TERSEDIA', 'DIPINJAM', 'RUSAK', 'HILANG'].map((value) => <button className={status === value ? 'filter-active' : ''} key={value} onClick={() => update('status', value)}>{value}</button>)}</div>{loading ? <LoadingState /> : error ? <ErrorState message={error} /> : items.length === 0 ? <p className="auth-state">No items found.</p> : <div className="items-list">{items.map((item) => <ItemCard item={item} key={item.id} />)}</div>}{meta && meta.last_page > 1 && <div className="pagination"><button disabled={meta.current_page <= 1} onClick={() => update('page', meta.current_page - 1)}><FiChevronLeft aria-hidden="true" /></button><span>{meta.current_page} / {meta.last_page}</span><button disabled={meta.current_page >= meta.last_page} onClick={() => update('page', meta.current_page + 1)}><FiChevronRight aria-hidden="true" /></button></div>}</section>
+}

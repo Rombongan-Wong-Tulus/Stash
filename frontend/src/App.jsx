@@ -1,4 +1,4 @@
-import { ArrowRight } from 'react-icons/fi'
+import { FiArrowRight } from 'react-icons/fi'
 import { useTranslation } from 'react-i18next'
 import { Link, Route, Routes } from 'react-router-dom'
 import './App.css'
@@ -20,7 +20,7 @@ function Landing() {
         <p className="landing-eyebrow">{t('eyebrow')}</p>
         <h1>{t('heroTitle')} <em>{t('heroAccent')}</em></h1>
         <p className="landing-description">{t('heroDescription')}</p>
-        <Link className="landing-cta" to="/login">{t('signIn')} <ArrowRight aria-hidden="true" /></Link>
+        <Link className="landing-cta" to="/login">{t('signIn')} <FiArrowRight aria-hidden="true" /></Link>
       </div>
       <div className="qr-visual" aria-label={t('qrVisual')} role="img"><div className="qr-sticker"><span>STASH</span><strong>SCAN</strong></div><div className="laptop-screen" /></div>
     </section>

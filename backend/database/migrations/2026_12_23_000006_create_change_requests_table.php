@@ -13,7 +13,7 @@ return new class extends Migration
             $table->string('division_id', 20);
             $table->foreignId('item_id')->constrained('items')->restrictOnDelete();
             $table->foreignId('requested_by')->constrained('users')->restrictOnDelete();
-            $table->enum('action', ['UPDATE', 'STATUS_CHANGE', 'DELETE']);
+            $table->enum('action', ['UPDATE', 'STATUS_CHANGE', 'DELETE', 'REPLACE_QR']);
             $table->json('payload_json');
             $table->enum('status', ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'])->default('PENDING')->index();
             $table->foreignId('reviewed_by')->nullable()->constrained('users')->nullOnDelete();

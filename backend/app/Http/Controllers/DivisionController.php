@@ -21,7 +21,7 @@ class DivisionController extends Controller
         abort_unless($request->user()->isSuperAdmin(), 403);
 
         $data = $request->validate([
-            'code' => ['required', 'string', 'max:20', 'regex:/^[A-Z]{2}-[0-9]{3}$/', 'unique:divisions,code'],
+            'code' => ['required', 'string', 'max:20', 'regex:/^[A-Z]{3}-[0-9]{3}$/', 'unique:divisions,code'],
             'name' => ['required', 'string', 'max:255'],
         ]);
 

@@ -37,6 +37,8 @@ jobs:
         with:
           context: ./frontend
           push: true
+          build-args: |
+            VITE_API_URL=https://dev.api.stash.biz.id
           tags: ghcr.io/${{ env.OWNER }}/stash-frontend:latest
 
   deploy:
